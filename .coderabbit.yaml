@@ -1,0 +1,7 @@
+reviews:
+  profile: "chill"
+  path_filters:
+    - "!frontend/public/data/problems.json"
+    - "!backend/data/processed_urls.json"
+    - "!*.lock"
+    - "!package-lock.json"
