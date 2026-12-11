@@ -1,6 +1,8 @@
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { X, ExternalLink, ArrowRight, GitBranch, BookOpen } from 'lucide-react';
 import type { CaseStudy } from '../types/problem';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface CaseStudyDrawerProps {
   caseStudy: CaseStudy | null;
@@ -15,6 +17,9 @@ export function CaseStudyDrawer({
   problemSlug,
   onClose,
 }: CaseStudyDrawerProps) {
+  const drawerRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(Boolean(caseStudy), drawerRef, onClose);
+
   if (!caseStudy) return null;
 
   return (
@@ -26,6 +31,8 @@ export function CaseStudyDrawer({
       onClick={onClose}
     >
       <div
+        ref={drawerRef}
+        tabIndex={-1}
         className="flex h-full w-full max-w-lg flex-col border-l border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-900"
         onClick={(e) => e.stopPropagation()}
       >

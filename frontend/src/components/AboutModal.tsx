@@ -1,5 +1,7 @@
+import { useRef } from 'react';
 import { X, Mail, ExternalLink } from 'lucide-react';
 import { siteConfig } from '../config/site';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface AboutModalProps {
   isOpen: boolean;
@@ -7,6 +9,9 @@ interface AboutModalProps {
 }
 
 export function AboutModal({ isOpen, onClose }: AboutModalProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(isOpen, dialogRef, onClose);
+
   if (!isOpen) return null;
 
   return (
@@ -18,7 +23,9 @@ export function AboutModal({ isOpen, onClose }: AboutModalProps) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-xl border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-800 dark:bg-zinc-900"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-800 dark:bg-zinc-900"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4 border-b border-zinc-200 pb-4 dark:border-zinc-800">

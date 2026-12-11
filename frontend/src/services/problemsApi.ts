@@ -22,6 +22,30 @@ export async function fetchProblemsDataset(signal?: AbortSignal): Promise<Proble
     if (!Array.isArray(payload.problems) || payload.problems.length === 0) {
       throw new Error('Invalid or empty problems dataset');
     }
+    const isValid = payload.problems.every(
+      (p) =>
+        p &&
+        typeof p.slug === 'string' &&
+        typeof p.title === 'string' &&
+        typeof p.description === 'string' &&
+        Array.isArray(p.caseStudies) &&
+        p.caseStudies.every(
+          (cs) =>
+            cs &&
+            typeof cs.id === 'string' &&
+            typeof cs.company === 'string' &&
+            typeof cs.chosenApproach === 'string' &&
+            typeof cs.summary === 'string' &&
+            typeof cs.sourceUrl === 'string' &&
+            typeof cs.publishedYear === 'number' &&
+            Array.isArray(cs.previousStack) &&
+            Array.isArray(cs.newStack) &&
+            Array.isArray(cs.keyTradeoffs),
+        ),
+    );
+    if (!isValid) {
+      throw new Error('Malformed problem or case study record in dataset');
+    }
     return {
       problems: payload.problems,
       generatedAt: payload.generatedAt ?? null,

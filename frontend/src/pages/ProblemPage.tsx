@@ -16,7 +16,7 @@ import { CompareDiffDrawer } from '../components/CompareDiffDrawer';
 
 export function ProblemPage() {
   const { slug } = useParams<{ slug: string }>();
-  const { problems } = useProblems();
+  const { problems, isLoading } = useProblems();
   const baseProblem = problems.find((p) => p.slug === slug);
 
   const problem = useMemo(() => {
@@ -50,6 +50,14 @@ export function ProblemPage() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [inspectedStudy, setInspectedStudy] = useState<CaseStudy | null>(null);
   const [isCompareOpen, setIsCompareOpen] = useState(false);
+
+  useEffect(() => {
+    setSelectedStack('all');
+    setSelectedYear('all');
+    setSelectedIds([]);
+    setInspectedStudy(null);
+    setIsCompareOpen(false);
+  }, [slug]);
 
   useEffect(() => {
     const handleResize = () => {
@@ -90,6 +98,14 @@ export function ProblemPage() {
       return matchesStack && matchesYear;
     });
   }, [problem, selectedStack, selectedYear]);
+
+  if (isLoading && !problem) {
+    return (
+      <div className="rounded-lg border border-zinc-200 bg-white p-8 text-center text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+        Loading problem comparison...
+      </div>
+    );
+  }
 
   if (!problem) {
     return (
@@ -285,7 +301,12 @@ export function ProblemPage() {
         problemTitle={problem.title}
         selectedStudies={selectedStudies}
         onClose={() => setIsCompareOpen(false)}
-        onRemove={toggleSelect}
+        onRemove={(id) => {
+          toggleSelect(id);
+          if (selectedIds.length <= 1) {
+            setIsCompareOpen(false);
+          }
+        }}
       />
     </div>
   );

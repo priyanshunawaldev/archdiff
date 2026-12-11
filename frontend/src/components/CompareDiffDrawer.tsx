@@ -1,6 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { X, Copy, Check, ArrowDown, ExternalLink } from 'lucide-react';
 import type { CaseStudy } from '../types/problem';
+import { useDialogFocus } from '../hooks/useDialogFocus';
+
+function escapeMarkdownCell(value: string): string {
+  return value.replace(/\r?\n/g, ' ').replace(/\|/g, '\\|').trim();
+}
 
 interface CompareDiffDrawerProps {
   isOpen: boolean;
@@ -18,6 +23,9 @@ export function CompareDiffDrawer({
   onRemove,
 }: CompareDiffDrawerProps) {
   const [copied, setCopied] = useState(false);
+  const [fallbackMarkdown, setFallbackMarkdown] = useState<string | null>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(isOpen && selectedStudies.length > 0, drawerRef, onClose);
 
   if (!isOpen || selectedStudies.length === 0) return null;
 
@@ -31,14 +39,26 @@ export function CompareDiffDrawer({
           cs.previousStack.length > 0
             ? `${cs.previousStack.join(', ')} -> ${cs.newStack.join(', ')}`
             : cs.newStack.join(', ');
-        const tradeoffs = cs.keyTradeoffs.join('; ');
-        return `| **${cs.company}** (${cs.publishedYear}) | ${cs.chosenApproach} | \`${stack}\` | \`${cs.scaleMetric}\` | ${tradeoffs} | [Post](${cs.sourceUrl}) |`;
+        const tradeoffs = escapeMarkdownCell(cs.keyTradeoffs.join('; '));
+        const company = escapeMarkdownCell(cs.company);
+        const approach = escapeMarkdownCell(cs.chosenApproach);
+        const escapedStack = escapeMarkdownCell(stack);
+        const scale = escapeMarkdownCell(cs.scaleMetric);
+        const url = escapeMarkdownCell(cs.sourceUrl);
+        return `| **${company}** (${cs.publishedYear}) | ${approach} | \`${escapedStack}\` | \`${scale}\` | ${tradeoffs} | [Post](${url}) |`;
       })
       .join('\n');
 
-    await navigator.clipboard.writeText(header + tableHeader + rows);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    const markdown = header + tableHeader + rows;
+    try {
+      await navigator.clipboard.writeText(markdown);
+      setFallbackMarkdown(null);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+      setFallbackMarkdown(markdown);
+    }
   };
 
   return (
@@ -50,6 +70,8 @@ export function CompareDiffDrawer({
       onClick={onClose}
     >
       <div
+        ref={drawerRef}
+        tabIndex={-1}
         className="flex max-h-[90vh] w-full max-w-5xl flex-col rounded-t-xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-900 sm:rounded-xl"
         onClick={(e) => e.stopPropagation()}
       >
@@ -95,6 +117,21 @@ export function CompareDiffDrawer({
             </button>
           </div>
         </div>
+
+        {fallbackMarkdown && (
+          <div className="border-b border-zinc-200 bg-amber-50/70 px-5 py-3 dark:border-zinc-800 dark:bg-amber-950/20">
+            <p className="mb-1.5 text-xs font-medium text-amber-800 dark:text-amber-200">
+              Clipboard access unavailable — copy the generated Markdown below:
+            </p>
+            <textarea
+              readOnly
+              rows={4}
+              value={fallbackMarkdown}
+              onFocus={(e) => e.currentTarget.select()}
+              className="w-full rounded-md border border-zinc-300 bg-white p-2 font-mono text-xs text-zinc-800 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200"
+            />
+          </div>
+        )}
 
         <div className="flex-1 overflow-y-auto p-5">
           <div

@@ -33,9 +33,16 @@ export function CaseStudyCards({
             <div className="flex items-start justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onInspect(cs);
+                    }}
+                    className="text-left font-semibold text-zinc-900 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 rounded dark:text-zinc-100"
+                  >
                     {cs.company}
-                  </h3>
+                  </button>
                   <span className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
                     {cs.publishedYear}
                   </span>

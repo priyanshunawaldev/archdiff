@@ -125,7 +125,17 @@ export function ComparisonTable({
                 </td>
 
                 <td className="px-2 py-3.5 align-middle text-right">
-                  <ChevronRight className="h-4 w-4 text-zinc-400" />
+                  <button
+                    type="button"
+                    aria-label={`Inspect ${cs.company} case study`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onInspect(cs);
+                    }}
+                    className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
                 </td>
               </tr>
             );

@@ -28,6 +28,7 @@ interface ProblemSearchDoc {
   stacks: string;
   tags: string;
   sampleQuestions: string;
+  summary: string;
 }
 
 interface ArticleItem {
@@ -75,7 +76,7 @@ export function HomePage() {
   const { problemSearch, problemBySlug, articleSearch, articleById } = useMemo(() => {
     const pSearch = new MiniSearch<ProblemSearchDoc>({
       idField: 'slug',
-      fields: ['title', 'description', 'companies', 'stacks', 'tags', 'sampleQuestions'],
+      fields: ['title', 'description', 'companies', 'stacks', 'tags', 'sampleQuestions', 'summary'],
       storeFields: ['slug'],
       tokenize: tokenizeWithoutStopWords,
       searchOptions: {
@@ -95,6 +96,7 @@ export function HomePage() {
         stacks: p.caseStudies.flatMap((cs) => [...cs.previousStack, ...cs.newStack]).join(' '),
         tags: p.caseStudies.flatMap((cs) => cs.tags).join(' '),
         sampleQuestions: p.caseStudies.flatMap((cs) => cs.sampleQuestions ?? []).join(' '),
+        summary: p.caseStudies.map((cs) => cs.summary).join(' '),
       })),
     );
 
@@ -155,7 +157,12 @@ export function HomePage() {
   const detectedCompany = useMemo(() => {
     if (!trimmedQuery) return null;
     const lower = trimmedQuery.toLowerCase();
-    return companies.find((c) => new RegExp(`\\b${c.toLowerCase()}\\b`).test(lower)) ?? null;
+    return (
+      companies.find((c) => {
+        const escaped = c.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return new RegExp(`\\b${escaped}\\b`).test(lower);
+      }) ?? null
+    );
   }, [trimmedQuery, companies]);
 
   const activeDetectedCompany =

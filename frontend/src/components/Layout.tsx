@@ -12,7 +12,11 @@ interface LayoutProps {
 export function Layout({ children }: LayoutProps) {
   const [isDark, setIsDark] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
-    return localStorage.getItem('archdiff-theme') === 'dark';
+    try {
+      return localStorage.getItem('archdiff-theme') === 'dark';
+    } catch {
+      return false;
+    }
   });
   const [isSubmitOpen, setIsSubmitOpen] = useState(false);
   const [isAboutOpen, setIsAboutOpen] = useState(false);
@@ -21,10 +25,18 @@ export function Layout({ children }: LayoutProps) {
     const root = document.documentElement;
     if (isDark) {
       root.classList.add('dark');
-      localStorage.setItem('archdiff-theme', 'dark');
+      try {
+        localStorage.setItem('archdiff-theme', 'dark');
+      } catch {
+        // Ignore storage write failures
+      }
     } else {
       root.classList.remove('dark');
-      localStorage.setItem('archdiff-theme', 'light');
+      try {
+        localStorage.setItem('archdiff-theme', 'light');
+      } catch {
+        // Ignore storage write failures
+      }
     }
   }, [isDark]);
 
