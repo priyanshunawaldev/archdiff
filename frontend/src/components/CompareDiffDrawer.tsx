@@ -7,6 +7,29 @@ function escapeMarkdownCell(value: string): string {
   return value.replace(/\r?\n/g, ' ').replace(/\|/g, '\\|').trim();
 }
 
+function buildMarkdown(problemTitle: string, selectedStudies: CaseStudy[]): string {
+  const header = `## ${problemTitle} — Architecture Comparison\n\n`;
+  const tableHeader =
+    '| Company | Chosen Approach | Stack Transition | Scale Metric | Key Trade-offs | Source |\n| --- | --- | --- | --- | --- | --- |\n';
+  const rows = selectedStudies
+    .map((cs) => {
+      const stack =
+        cs.previousStack.length > 0
+          ? `${cs.previousStack.join(', ')} -> ${cs.newStack.join(', ')}`
+          : cs.newStack.join(', ');
+      const tradeoffs = escapeMarkdownCell(cs.keyTradeoffs.join('; '));
+      const company = escapeMarkdownCell(cs.company);
+      const approach = escapeMarkdownCell(cs.chosenApproach);
+      const escapedStack = escapeMarkdownCell(stack);
+      const scale = escapeMarkdownCell(cs.scaleMetric);
+      const url = escapeMarkdownCell(cs.sourceUrl);
+      return `| **${company}** (${cs.publishedYear}) | ${approach} | \`${escapedStack}\` | \`${scale}\` | ${tradeoffs} | [Post](${url}) |`;
+    })
+    .join('\n');
+
+  return header + tableHeader + rows;
+}
+
 interface CompareDiffDrawerProps {
   isOpen: boolean;
   problemTitle: string;
@@ -15,49 +38,32 @@ interface CompareDiffDrawerProps {
   onRemove: (id: string) => void;
 }
 
-export function CompareDiffDrawer({
-  isOpen,
+export function CompareDiffDrawer(props: CompareDiffDrawerProps) {
+  if (!props.isOpen || props.selectedStudies.length === 0) return null;
+  return <OpenCompareDiffDrawer {...props} />;
+}
+
+function OpenCompareDiffDrawer({
   problemTitle,
   selectedStudies,
   onClose,
   onRemove,
-}: CompareDiffDrawerProps) {
+}: Omit<CompareDiffDrawerProps, 'isOpen'>) {
   const [copied, setCopied] = useState(false);
-  const [fallbackMarkdown, setFallbackMarkdown] = useState<string | null>(null);
+  const [showFallback, setShowFallback] = useState(false);
   const drawerRef = useRef<HTMLDivElement>(null);
-  useDialogFocus(isOpen && selectedStudies.length > 0, drawerRef, onClose);
-
-  if (!isOpen || selectedStudies.length === 0) return null;
+  useDialogFocus(true, drawerRef, onClose);
 
   const handleCopyMarkdown = async () => {
-    const header = `## ${problemTitle} — Architecture Comparison\n\n`;
-    const tableHeader =
-      '| Company | Chosen Approach | Stack Transition | Scale Metric | Key Trade-offs | Source |\n| --- | --- | --- | --- | --- | --- |\n';
-    const rows = selectedStudies
-      .map((cs) => {
-        const stack =
-          cs.previousStack.length > 0
-            ? `${cs.previousStack.join(', ')} -> ${cs.newStack.join(', ')}`
-            : cs.newStack.join(', ');
-        const tradeoffs = escapeMarkdownCell(cs.keyTradeoffs.join('; '));
-        const company = escapeMarkdownCell(cs.company);
-        const approach = escapeMarkdownCell(cs.chosenApproach);
-        const escapedStack = escapeMarkdownCell(stack);
-        const scale = escapeMarkdownCell(cs.scaleMetric);
-        const url = escapeMarkdownCell(cs.sourceUrl);
-        return `| **${company}** (${cs.publishedYear}) | ${approach} | \`${escapedStack}\` | \`${scale}\` | ${tradeoffs} | [Post](${url}) |`;
-      })
-      .join('\n');
-
-    const markdown = header + tableHeader + rows;
+    const markdown = buildMarkdown(problemTitle, selectedStudies);
     try {
       await navigator.clipboard.writeText(markdown);
-      setFallbackMarkdown(null);
+      setShowFallback(false);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);
-      setFallbackMarkdown(markdown);
+      setShowFallback(true);
     }
   };
 
@@ -118,7 +124,7 @@ export function CompareDiffDrawer({
           </div>
         </div>
 
-        {fallbackMarkdown && (
+        {showFallback && (
           <div className="border-b border-zinc-200 bg-amber-50/70 px-5 py-3 dark:border-zinc-800 dark:bg-amber-950/20">
             <p className="mb-1.5 text-xs font-medium text-amber-800 dark:text-amber-200">
               Clipboard access unavailable — copy the generated Markdown below:
@@ -126,7 +132,7 @@ export function CompareDiffDrawer({
             <textarea
               readOnly
               rows={4}
-              value={fallbackMarkdown}
+              value={buildMarkdown(problemTitle, selectedStudies)}
               onFocus={(e) => e.currentTarget.select()}
               className="w-full rounded-md border border-zinc-300 bg-white p-2 font-mono text-xs text-zinc-800 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200"
             />

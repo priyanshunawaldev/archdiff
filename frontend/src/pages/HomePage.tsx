@@ -160,7 +160,7 @@ export function HomePage() {
     return (
       companies.find((c) => {
         const escaped = c.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        return new RegExp(`\\b${escaped}\\b`).test(lower);
+        return new RegExp(`(?:^|\\W)${escaped}(?!\\w)`).test(lower);
       }) ?? null
     );
   }, [trimmedQuery, companies]);
