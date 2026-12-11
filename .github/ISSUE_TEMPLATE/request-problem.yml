@@ -1,0 +1,19 @@
+name: Request a Problem Category
+description: Propose a new canonical architecture problem category for side-by-side comparison.
+title: "[Problem] "
+labels: ["community-submission"]
+body:
+  - type: input
+    id: problem_name
+    attributes:
+      label: Problem Category Name
+      placeholder: e.g., Multi-Region Active-Active Replication
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description & Example Approaches
+      description: What core trade-offs or approaches should this category compare?
+    validations:
+      required: true

@@ -1,0 +1,26 @@
+name: Suggest an Engineering Blog
+description: Recommend a company engineering blog and RSS/Atom feed for ArchDiff.
+title: "[Blog] "
+labels: ["community-submission"]
+body:
+  - type: input
+    id: company_name
+    attributes:
+      label: Company / Engineering Blog Name
+      placeholder: e.g., Stripe Engineering
+    validations:
+      required: true
+  - type: input
+    id: blog_url
+    attributes:
+      label: Blog URL
+      placeholder: https://stripe.com/blog/engineering
+    validations:
+      required: true
+  - type: input
+    id: rss_url
+    attributes:
+      label: RSS / Atom Feed URL
+      placeholder: https://stripe.com/blog/engineering.rss
+    validations:
+      required: false

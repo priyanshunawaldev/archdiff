@@ -39,3 +39,12 @@ uv run python -m src.cli export
 # Validate curated and extracted case schemas
 uv run python -m src.cli validator
 ```
+
+## Community & Contributions
+
+- **[Engineering Blogs Directory](BLOGS.md)** — Curated list of production engineering blogs tracked by ArchDiff.
+- **[Side-by-Side Comparisons](comparisons/)** — Markdown comparison tables for key architecture problems.
+- **Contribute via GitHub Issues**:
+  - [Submit a Blog Post](https://github.com/priyanshunawaldev/archdiff/issues/new?template=submit-post.yml)
+  - [Suggest an Engineering Blog](https://github.com/priyanshunawaldev/archdiff/issues/new?template=suggest-blog.yml)
+  - [Request a Problem Category](https://github.com/priyanshunawaldev/archdiff/issues/new?template=request-problem.yml)

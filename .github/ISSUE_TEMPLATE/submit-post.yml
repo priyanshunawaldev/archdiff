@@ -1,0 +1,21 @@
+name: Submit an Engineering Post
+description: Share a high-signal production engineering blog post to be structured in ArchDiff.
+title: "[Post] "
+labels: ["community-submission"]
+body:
+  - type: input
+    id: post_url
+    attributes:
+      label: Blog Post URL
+      description: Direct link to the engineering blog post.
+      placeholder: https://engineering.fb.com/...
+    validations:
+      required: true
+  - type: textarea
+    id: why_useful
+    attributes:
+      label: Why is this post useful?
+      description: Briefly note the architecture decision, migration, or trade-offs covered.
+      placeholder: Explains how they migrated from X to Y at Z scale...
+    validations:
+      required: false

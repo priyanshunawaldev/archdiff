@@ -4,7 +4,7 @@ export const siteConfig = {
   description:
     'Compare real-world architecture decisions, migrations, and trade-offs from top engineering blogs — structured side by side.',
   url: 'https://archdiff.dev',
-  communityRepoUrl: 'https://github.com/priyanshunawaldev/archdiff-community',
+  communityRepoUrl: 'https://github.com/priyanshunawaldev/archdiff',
   contactEmail: 'hello@archdiff.dev',
   newsletterUrl: '',
   features: {
