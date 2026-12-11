@@ -1,5 +1,7 @@
-import { ArrowRight, ChevronRight, ExternalLink, GitBranch } from 'lucide-react';
+import { ChevronRight, ExternalLink, GitBranch } from 'lucide-react';
 import type { CaseStudy } from '../types/problem';
+import { CompanyBadge } from './CompanyBadge';
+import { StackDiff } from './StackDiff';
 
 interface ComparisonTableProps {
   caseStudies: CaseStudy[];
@@ -22,12 +24,12 @@ export function ComparisonTable({
             <th className="w-10 px-3 py-3 text-center">
               <span className="sr-only">Compare</span>
             </th>
-            <th className="px-4 py-3">Company</th>
-            <th className="px-4 py-3">Chosen Approach</th>
-            <th className="px-4 py-3">Stack Transition</th>
-            <th className="px-4 py-3">Scale Metric</th>
-            <th className="px-4 py-3">Key Trade-offs</th>
-            <th className="px-4 py-3 text-right">Year</th>
+            <th className="px-3 py-3">Company</th>
+            <th className="px-3 py-3">Chosen Approach</th>
+            <th className="px-3 py-3">Stack Transition</th>
+            <th className="px-3 py-3">Scale Metric</th>
+            <th className="px-3 py-3">Key Trade-offs</th>
+            <th className="px-3 py-3 text-right">Year</th>
             <th className="w-8 px-2 py-3">
               <span className="sr-only">Details</span>
             </th>
@@ -60,8 +62,9 @@ export function ComparisonTable({
                   />
                 </td>
 
-                <td className="px-4 py-3.5 align-top">
+                <td className="px-3 py-3.5 align-top">
                   <div className="flex items-center gap-2">
+                    <CompanyBadge company={cs.company} size="sm" />
                     <span className="font-semibold text-zinc-900 dark:text-zinc-100">
                       {cs.company}
                     </span>
@@ -77,40 +80,32 @@ export function ComparisonTable({
                     </a>
                   </div>
                   {cs.evolutionNote && (
-                    <span className="mt-1 inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+                    <span className="mt-1.5 inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
                       <GitBranch className="h-3 w-3" />
                       Multi-era
                     </span>
                   )}
                 </td>
 
-                <td className="max-w-xs px-4 py-3.5 align-top text-zinc-700 dark:text-zinc-300">
+                <td className="max-w-xs px-3 py-3.5 align-top text-zinc-700 dark:text-zinc-300">
                   <p className="line-clamp-2 text-xs leading-relaxed">
                     {cs.chosenApproach}
                   </p>
                 </td>
 
-                <td className="px-4 py-3.5 align-top font-mono text-xs">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {cs.previousStack.length > 0 && (
-                      <>
-                        <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
-                          {cs.previousStack.join(', ')}
-                        </span>
-                        <ArrowRight className="h-3 w-3 shrink-0 text-zinc-400" />
-                      </>
-                    )}
-                    <span className="rounded bg-zinc-900 px-1.5 py-0.5 text-zinc-100 dark:border dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
-                      {cs.newStack.join(', ')}
-                    </span>
-                  </div>
+                <td className="px-3 py-3.5 align-top">
+                  <StackDiff
+                    previousStack={cs.previousStack}
+                    newStack={cs.newStack}
+                    layout="stacked"
+                  />
                 </td>
 
-                <td className="px-4 py-3.5 align-top font-mono text-xs text-zinc-700 dark:text-zinc-300">
+                <td className="px-3 py-3.5 align-top font-mono text-xs text-zinc-700 dark:text-zinc-300">
                   {cs.scaleMetric}
                 </td>
 
-                <td className="max-w-xs px-4 py-3.5 align-top">
+                <td className="max-w-xs px-3 py-3.5 align-top">
                   <ul className="space-y-1 text-xs text-zinc-600 dark:text-zinc-400">
                     {cs.keyTradeoffs.slice(0, 2).map((tradeoff, idx) => (
                       <li key={idx} className="line-clamp-1">
@@ -120,7 +115,7 @@ export function ComparisonTable({
                   </ul>
                 </td>
 
-                <td className="px-4 py-3.5 align-top text-right font-mono text-xs text-zinc-500 dark:text-zinc-400">
+                <td className="px-3 py-3.5 align-top text-right font-mono text-xs text-zinc-500 dark:text-zinc-400">
                   {cs.publishedYear}
                 </td>
 
