@@ -47,6 +47,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add frontend/public/data/problems.json backend/data/processed_urls.json
+          git add -f backend/.cache/checkpoints
           if ! git diff --cached --quiet; then
             git commit -m "Weekly dataset ingest update"
             git push

@@ -38,10 +38,10 @@ def fetch_raw_post_from_url(url: str, client: httpx.Client) -> RawPost:
     return RawPost(
         url=url,
         title=title,
-        company_name=url.split("/")[2],
+        company=url.split("/")[2],
         company_slug=url.split("/")[2].replace(".", "-"),
         published_year=datetime.now(UTC).year,
-        body_text=body,
+        raw_text=body,
     )
 
 
@@ -88,7 +88,15 @@ def process_approved_issues() -> int:
         resp.raise_for_status()
         issues = resp.json()
 
-        processed_urls = load_processed_urls()
+        from .cli import (
+            DEFAULT_CHECKPOINT_DIR,
+            DEFAULT_CURATED_PATH,
+            DEFAULT_OUTPUT_PATH,
+            DEFAULT_PROCESSED_URLS_PATH,
+            DEFAULT_UNMAPPED_PATH,
+        )
+
+        processed_urls = load_processed_urls(DEFAULT_PROCESSED_URLS_PATH)
 
         for issue in issues:
             issue_number = issue["number"]
@@ -113,23 +121,27 @@ def process_approved_issues() -> int:
 
             try:
                 raw_post = fetch_raw_post_from_url(url, client)
-                should_process, skip_reason = prefilter_post(raw_post)
-                if not should_process:
+                decision = prefilter_post(raw_post.url, raw_post.title, raw_post.raw_text)
+                if decision.should_skip:
                     comment_and_close_issue(
                         client,
                         repo,
                         issue_number,
-                        f"Skipped `{url}` during pre-filter: {skip_reason}",
+                        f"Skipped `{url}` during pre-filter: {decision.reason}",
                     )
                     continue
 
-                results = process_posts([raw_post], max_posts=1)
-                processed_urls.add(url)
-                save_processed_urls(processed_urls)
+                extracted_cases, newly_processed = process_posts(
+                    [raw_post],
+                    checkpoint_dir=DEFAULT_CHECKPOINT_DIR,
+                    max_posts=1,
+                )
+                processed_urls.update(newly_processed or [url])
+                save_processed_urls(DEFAULT_PROCESSED_URLS_PATH, processed_urls)
                 processed_count += 1
                 outcome = (
                     "Extracted and queued for export."
-                    if results
+                    if extracted_cases
                     else "Processed (no architecture deep-dive extracted)."
                 )
                 comment_and_close_issue(
@@ -147,7 +159,12 @@ def process_approved_issues() -> int:
                 )
 
     if processed_count > 0:
-        export_dataset()
+        export_dataset(
+            curated_path=DEFAULT_CURATED_PATH,
+            checkpoint_dir=DEFAULT_CHECKPOINT_DIR,
+            output_path=DEFAULT_OUTPUT_PATH,
+            unmapped_path=DEFAULT_UNMAPPED_PATH,
+        )
     return processed_count
 
 
