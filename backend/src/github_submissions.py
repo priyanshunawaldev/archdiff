@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import argparse
+import json
 import os
 import re
 from datetime import UTC, datetime
+from pathlib import Path
 
 import httpx
 from bs4 import BeautifulSoup
@@ -62,16 +65,14 @@ def comment_and_close_issue(
     ).raise_for_status()
 
 
-def process_approved_issues() -> int:
-    """Fetch open issues labeled community-submission + approved and ingest them."""
+def _github_connection() -> tuple[str, httpx.Client] | None:
     repo = os.getenv("COMMUNITY_REPO", "").strip()
     token = (
         os.getenv("COMMUNITY_GITHUB_TOKEN", "").strip()
         or os.getenv("GITHUB_TOKEN", "").strip()
     )
     if not repo or not token:
-        print("Skipping community submissions: COMMUNITY_REPO or token not set.")
-        return 0
+        return None
 
     headers = {
         "Authorization": f"Bearer {token}",
@@ -79,8 +80,22 @@ def process_approved_issues() -> int:
         "X-GitHub-Api-Version": "2022-11-28",
     }
 
+    return repo, httpx.Client(headers=headers, timeout=20.0)
+
+
+def process_approved_issues(pending_path: Path) -> int:
+    """Ingest approved issues and record which ones to close after publication."""
+    connection = _github_connection()
+    if connection is None:
+        print("Skipping community submissions: COMMUNITY_REPO or token not set.")
+        pending_path.write_text("[]", encoding="utf-8")
+        return 0
+
+    repo, client = connection
+    pending: list[tuple[int, str]] = []
     processed_count = 0
-    with httpx.Client(headers=headers, timeout=20.0) as client:
+    # A no-op Auth also prevents HTTPX from using credentials embedded in article URLs.
+    with client, httpx.Client(auth=httpx.Auth()) as article_client:
         resp = client.get(
             f"https://api.github.com/repos/{repo}/issues",
             params={"state": "open", "labels": "community-submission,approved"},
@@ -111,16 +126,13 @@ def process_approved_issues() -> int:
                 continue
 
             if url in processed_urls:
-                comment_and_close_issue(
-                    client,
-                    repo,
-                    issue_number,
-                    f"URL `{url}` has already been processed in ArchDiff. Closing.",
+                pending.append(
+                    (issue_number, f"URL `{url}` has already been processed in ArchDiff. Closing.")
                 )
                 continue
 
             try:
-                raw_post = fetch_raw_post_from_url(url, client)
+                raw_post = fetch_raw_post_from_url(url, article_client)
                 decision = prefilter_post(raw_post.url, raw_post.title, raw_post.raw_text)
                 if decision.should_skip:
                     comment_and_close_issue(
@@ -140,23 +152,13 @@ def process_approved_issues() -> int:
                 save_processed_urls(DEFAULT_PROCESSED_URLS_PATH, processed_urls)
                 processed_count += 1
                 outcome = (
-                    "Extracted and queued for export."
+                    "Extracted and exported."
                     if extracted_cases
                     else "Processed (no architecture deep-dive extracted)."
                 )
-                comment_and_close_issue(
-                    client,
-                    repo,
-                    issue_number,
-                    f"Processed `{url}`: {outcome}",
-                )
+                pending.append((issue_number, f"Processed `{url}`: {outcome}"))
             except (httpx.HTTPError, ValueError, RuntimeError) as exc:
-                comment_and_close_issue(
-                    client,
-                    repo,
-                    issue_number,
-                    f"Failed to process `{url}`: `{exc}`",
-                )
+                print(f"Could not process issue #{issue_number} ({type(exc).__name__}); leaving open.")
 
     if processed_count > 0:
         export_dataset(
@@ -165,9 +167,35 @@ def process_approved_issues() -> int:
             output_path=DEFAULT_OUTPUT_PATH,
             unmapped_path=DEFAULT_UNMAPPED_PATH,
         )
+    pending_path.write_text(json.dumps(pending), encoding="utf-8")
     return processed_count
 
 
+def finalize_published_issues(pending_path: Path) -> None:
+    """Close issues recorded by a run whose dataset has been published."""
+    pending = json.loads(pending_path.read_text(encoding="utf-8"))
+    if not pending:
+        return
+    connection = _github_connection()
+    if connection is None:
+        raise RuntimeError("COMMUNITY_REPO or token not set; cannot finalize submissions.")
+    repo, client = connection
+    with client:
+        for issue_number, comment in pending:
+            comment_and_close_issue(client, repo, issue_number, comment)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("pending_path", type=Path)
+    parser.add_argument("--finalize", action="store_true")
+    args = parser.parse_args()
+    if args.finalize:
+        finalize_published_issues(args.pending_path)
+    else:
+        count = process_approved_issues(args.pending_path)
+        print(f"Processed {count} approved community submission(s).")
+
+
 if __name__ == "__main__":
-    count = process_approved_issues()
-    print(f"Processed {count} approved community submission(s).")
+    main()

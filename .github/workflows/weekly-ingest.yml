@@ -36,7 +36,7 @@ jobs:
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
           COMMUNITY_REPO: ${{ vars.COMMUNITY_REPO }}
           COMMUNITY_GITHUB_TOKEN: ${{ secrets.COMMUNITY_GITHUB_TOKEN }}
-        run: uv run python -m src.github_submissions
+        run: uv run python -m src.github_submissions "$RUNNER_TEMP/community-submissions.json"
 
       - name: Validate generated problems.json
         working-directory: backend
@@ -47,10 +47,19 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add frontend/public/data/problems.json backend/data/processed_urls.json
-          git add -f backend/.cache/checkpoints
+          if [ -d backend/.cache/checkpoints ]; then
+            git add -f backend/.cache/checkpoints
+          fi
           if ! git diff --cached --quiet; then
             git commit -m "Weekly dataset ingest update"
-            git push
           else
             echo "No dataset changes to commit."
           fi
+          git push
+
+      - name: Finalize published community submissions
+        working-directory: backend
+        env:
+          COMMUNITY_REPO: ${{ vars.COMMUNITY_REPO }}
+          COMMUNITY_GITHUB_TOKEN: ${{ secrets.COMMUNITY_GITHUB_TOKEN }}
+        run: uv run python -m src.github_submissions --finalize "$RUNNER_TEMP/community-submissions.json"
