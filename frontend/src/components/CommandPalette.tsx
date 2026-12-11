@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Search,
@@ -35,6 +35,15 @@ type PaletteEntry =
   | { kind: 'problem'; id: string; problem: Problem }
   | { kind: 'company'; id: string; company: string }
   | { kind: 'article'; id: string; item: ArticleItem };
+
+function getEntryLabel(entry: PaletteEntry): string {
+  switch (entry.kind) {
+    case 'question': return entry.text;
+    case 'problem': return entry.problem.title;
+    case 'company': return entry.company;
+    case 'article': return `${entry.item.caseStudy.company}: ${entry.item.caseStudy.title}`;
+  }
+}
 
 export function CommandPalette() {
   const { isOpen, closePalette, initialQuery } = useCommandPalette();
@@ -78,6 +87,7 @@ function OpenCommandPalette({
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const activeStatusId = useId();
 
   const [query, setQuery] = useState(initialQuery);
   const [dismissedCompany, setDismissedCompany] = useState<string | null>(null);
@@ -181,6 +191,8 @@ function OpenCommandPalette({
     ];
   }, [isSearching, problems, jumpCompanies, matchingProblems, matchingArticles]);
 
+  const activeEntry = flatEntries[activeIndex];
+
   useEffect(() => {
     const el = itemRefs.current[activeIndex];
     if (el) {
@@ -214,6 +226,8 @@ function OpenCommandPalette({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.nativeEvent.isComposing) return;
+
     if (e.key === 'ArrowDown') {
       if (flatEntries.length === 0) return;
       e.preventDefault();
@@ -226,10 +240,9 @@ function OpenCommandPalette({
       if (document.activeElement !== inputRef.current) {
         return;
       }
-      const selected = flatEntries[activeIndex];
-      if (selected) {
+      if (activeEntry) {
         e.preventDefault();
-        executeEntry(selected);
+        executeEntry(activeEntry);
       }
     }
   };
@@ -269,6 +282,7 @@ function OpenCommandPalette({
             }}
             placeholder="Search problems, stacks, companies, or ask a question..."
             aria-label="Command palette search input"
+            aria-describedby={activeStatusId}
             className="w-full bg-transparent text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none dark:text-zinc-100"
           />
           {activeDetectedCompany && (
@@ -307,6 +321,10 @@ function OpenCommandPalette({
           <kbd className="hidden shrink-0 rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400 sm:inline-block">
             Esc
           </kbd>
+        </div>
+
+        <div id={activeStatusId} role="status" className="sr-only">
+          {activeEntry ? `Active result ${activeIndex + 1}: ${getEntryLabel(activeEntry)}` : ''}
         </div>
 
         {/* Scrollable Body */}
