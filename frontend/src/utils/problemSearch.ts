@@ -94,8 +94,17 @@ export function buildSearchIndices(problems: Problem[], allArticles: ArticleItem
     },
   });
 
+  const uniqueArticles: ArticleItem[] = [];
+  const articleById = new Map<string, ArticleItem>();
+  for (const item of allArticles) {
+    if (!articleById.has(item.caseStudy.id)) {
+      articleById.set(item.caseStudy.id, item);
+      uniqueArticles.push(item);
+    }
+  }
+
   articleSearch.addAll(
-    allArticles.map(({ caseStudy: cs }) => ({
+    uniqueArticles.map(({ caseStudy: cs }) => ({
       id: cs.id,
       title: cs.title,
       summary: cs.summary,
@@ -106,11 +115,6 @@ export function buildSearchIndices(problems: Problem[], allArticles: ArticleItem
       sampleQuestions: (cs.sampleQuestions ?? []).join(' '),
     })),
   );
-
-  const articleById = new Map<string, ArticleItem>();
-  for (const item of allArticles) {
-    articleById.set(item.caseStudy.id, item);
-  }
 
   return {
     problemSearch,

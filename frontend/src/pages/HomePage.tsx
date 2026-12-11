@@ -10,7 +10,7 @@ import { getProblemStudyCount, type ArticleItem } from '../utils/problemSearch';
 import type { Problem } from '../types/problem';
 
 export function HomePage() {
-  const { problems } = useProblems();
+  const { problems, generatedAt } = useProblems();
   const { openPalette } = useCommandPalette();
   const shortcutKeycap = useShortcutKeycap();
 
@@ -53,11 +53,18 @@ export function HomePage() {
       <section className="mx-auto max-w-2xl space-y-5 pt-2 text-center sm:pt-4">
         <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200/90 bg-white/80 px-2.5 py-1 text-xs font-medium text-zinc-600 shadow-2xs backdrop-blur-xs dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-300 sm:px-3">
           <span className="relative flex h-2 w-2 shrink-0">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+            <span className="motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
           </span>
           <span className="font-mono text-[10px] sm:text-[11px]">
-            {allArticles.length} Case Studies · {companies.length} Teams · Updated Weekly
+            {allArticles.length} Case Studies · {companies.length} Teams ·{' '}
+            {generatedAt
+              ? `Updated ${new Date(generatedAt).toLocaleDateString('en-US', {
+                  month: 'short',
+                  day: 'numeric',
+                  year: 'numeric',
+                })}`
+              : 'Bundled Snapshot'}
           </span>
         </div>
 
@@ -95,13 +102,12 @@ export function HomePage() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 pb-3 dark:border-zinc-800/80">
           <div
             className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-100/80 p-1 dark:border-zinc-800 dark:bg-zinc-900/80"
-            role="tablist"
+            role="group"
             aria-label="Browse view"
           >
             <button
               type="button"
-              role="tab"
-              aria-selected={activeTab === 'problems'}
+              aria-pressed={activeTab === 'problems'}
               onClick={() => setActiveTab('problems')}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-all cursor-pointer sm:text-sm ${
                 activeTab === 'problems'
@@ -113,8 +119,7 @@ export function HomePage() {
             </button>
             <button
               type="button"
-              role="tab"
-              aria-selected={activeTab === 'articles'}
+              aria-pressed={activeTab === 'articles'}
               onClick={() => setActiveTab('articles')}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-all cursor-pointer sm:text-sm ${
                 activeTab === 'articles'
@@ -314,14 +319,21 @@ function ArticleCard({ item, onClick }: { item: ArticleItem; onClick: () => void
           {problem.title}
         </span>
         <div className="flex flex-wrap gap-1">
-          {caseStudy.newStack.slice(0, 3).map((tech) => (
-            <span
-              key={tech}
-              className="rounded border border-emerald-500/20 bg-emerald-500/8 px-1.5 py-0.5 font-mono text-[11px] text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/12 dark:text-emerald-300"
-            >
-              + {tech}
-            </span>
-          ))}
+          {caseStudy.newStack.slice(0, 3).map((tech) => {
+            const isAdded = !caseStudy.previousStack.includes(tech);
+            return (
+              <span
+                key={tech}
+                className={
+                  isAdded
+                    ? 'rounded border border-emerald-500/20 bg-emerald-500/8 px-1.5 py-0.5 font-mono text-[11px] text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/12 dark:text-emerald-300'
+                    : 'rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 font-mono text-[11px] text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200'
+                }
+              >
+                {isAdded ? `+ ${tech}` : tech}
+              </span>
+            );
+          })}
         </div>
       </div>
     </button>

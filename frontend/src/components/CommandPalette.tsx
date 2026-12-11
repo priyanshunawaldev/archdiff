@@ -76,6 +76,7 @@ function OpenCommandPalette({
   const { problems } = useProblems();
   const navigate = useNavigate();
   const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const [query, setQuery] = useState(initialQuery);
@@ -192,12 +193,14 @@ function OpenCommandPalette({
       setQuery(entry.text);
       setDismissedCompany(null);
       setActiveIndex(0);
+      inputRef.current?.focus();
       return;
     }
     if (entry.kind === 'company') {
       setQuery(entry.company);
       setDismissedCompany(null);
       setActiveIndex(0);
+      inputRef.current?.focus();
       return;
     }
     if (entry.kind === 'problem') {
@@ -220,9 +223,7 @@ function OpenCommandPalette({
       e.preventDefault();
       setActiveIndex((prev) => (prev - 1 + flatEntries.length) % flatEntries.length);
     } else if (e.key === 'Enter') {
-      const target = e.target as HTMLElement;
-      // Let dedicated clear/dismiss buttons handle their own click if focused
-      if (target.tagName.toLowerCase() === 'button' && target.dataset.paletteClear === 'true') {
+      if (document.activeElement !== inputRef.current) {
         return;
       }
       const selected = flatEntries[activeIndex];
@@ -255,9 +256,10 @@ function OpenCommandPalette({
         className="animate-modal-in flex max-h-[76vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-900"
       >
         {/* Search Input Header */}
-        <div className="flex items-center gap-2.5 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+        <div className="flex items-center gap-2.5 border-b border-zinc-200 px-4 py-3 focus-within:ring-2 focus-within:ring-inset focus-within:ring-indigo-600 dark:border-zinc-800 dark:focus-within:ring-indigo-400">
           <Search className="h-4 w-4 shrink-0 text-zinc-400" />
           <input
+            ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => {
@@ -275,7 +277,10 @@ function OpenCommandPalette({
               <button
                 type="button"
                 data-palette-clear="true"
-                onClick={() => setDismissedCompany(activeDetectedCompany)}
+                onClick={() => {
+                  setDismissedCompany(activeDetectedCompany);
+                  inputRef.current?.focus();
+                }}
                 aria-label={`Remove ${activeDetectedCompany} filter`}
                 className="rounded-full p-0.5 hover:bg-zinc-200 dark:hover:bg-zinc-700"
               >
@@ -290,6 +295,8 @@ function OpenCommandPalette({
               onClick={() => {
                 setQuery('');
                 setDismissedCompany(null);
+                setActiveIndex(0);
+                inputRef.current?.focus();
               }}
               aria-label="Clear search query"
               className="rounded-md p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"

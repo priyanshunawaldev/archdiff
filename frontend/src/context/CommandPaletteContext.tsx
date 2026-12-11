@@ -31,7 +31,14 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        if (e.repeat) {
+          e.preventDefault();
+          return;
+        }
         e.preventDefault();
+        if (!isOpen && document.querySelector('[role="dialog"][aria-modal="true"]')) {
+          return;
+        }
         setIsOpen((prev) => {
           if (prev) {
             setInitialQuery('');
