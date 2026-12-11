@@ -1,0 +1,67 @@
+feeds:
+  - company: Netflix
+    company_slug: netflix
+    url: https://netflixtechblog.com/feed
+  - company: Uber
+    company_slug: uber
+    url: https://www.uber.com/en-US/blog/engineering/rss/
+  - company: Cloudflare
+    company_slug: cloudflare
+    url: https://blog.cloudflare.com/rss/
+  - company: Meta
+    company_slug: meta
+    url: https://engineering.fb.com/feed/
+  - company: LinkedIn
+    company_slug: linkedin
+    url: https://engineering.linkedin.com/blog.rss
+  - company: Stripe
+    company_slug: stripe
+    url: https://stripe.com/blog/engineering.rss
+  - company: Discord
+    company_slug: discord
+    url: https://discord.com/blog/rss.xml
+  - company: Slack
+    company_slug: slack
+    url: https://slack.engineering/feed/
+  - company: GitHub
+    company_slug: github
+    url: https://github.blog/engineering/feed/
+  - company: Dropbox
+    company_slug: dropbox
+    url: https://dropbox.tech/feed
+  - company: Shopify
+    company_slug: shopify
+    url: https://shopify.engineering/blog.atom
+  - company: DoorDash
+    company_slug: doordash
+    url: https://doordash.engineering/feed/
+  - company: Canva
+    company_slug: canva
+    url: https://engineering.canva.com/feed/
+  - company: Cockroach Labs
+    company_slug: cockroach-labs
+    url: https://www.cockroachlabs.com/blog/feed/
+  - company: Confluent
+    company_slug: confluent
+    url: https://www.confluent.io/feed/
+  - company: Databricks
+    company_slug: databricks
+    url: https://www.databricks.com/feed
+  - company: Grafana
+    company_slug: grafana
+    url: https://grafana.com/blog/index.xml
+  - company: Instacart
+    company_slug: instacart
+    url: https://tech.instacart.com/feed
+  - company: Pinterest
+    company_slug: pinterest
+    url: https://medium.com/feed/pinterest-engineering
+  - company: Figma
+    company_slug: figma
+    url: https://www.figma.com/blog/engineering/feed/
+  - company: Notion
+    company_slug: notion
+    url: https://www.notion.so/blog/topic/engineering/rss.xml
+  - company: Stack Overflow
+    company_slug: stack-overflow
+    url: https://stackoverflow.blog/engineering/feed/

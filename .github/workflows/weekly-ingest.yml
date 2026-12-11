@@ -1,0 +1,55 @@
+name: Weekly Ingest & Validate
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: uv sync
+
+      - name: Run weekly RSS ingest
+        working-directory: backend
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+        run: uv run python -m src.cli ingest --max-posts 25
+
+      - name: Process approved community submissions
+        working-directory: backend
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          COMMUNITY_REPO: ${{ vars.COMMUNITY_REPO }}
+          COMMUNITY_GITHUB_TOKEN: ${{ secrets.COMMUNITY_GITHUB_TOKEN }}
+        run: uv run python -m src.github_submissions
+
+      - name: Validate generated problems.json
+        working-directory: backend
+        run: uv run python -m src.validator
+
+      - name: Commit updated dataset
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add frontend/public/data/problems.json backend/data/processed_urls.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Weekly dataset ingest update"
+            git push
+          else
+            echo "No dataset changes to commit."
+          fi
