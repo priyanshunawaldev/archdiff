@@ -13,6 +13,7 @@ import { ComparisonTable } from '../components/ComparisonTable';
 import { CaseStudyCards } from '../components/CaseStudyCards';
 import { CaseStudyDrawer } from '../components/CaseStudyDrawer';
 import { CompareDiffDrawer } from '../components/CompareDiffDrawer';
+import { getCategoryTheme } from '../utils/categoryTheme';
 
 export function ProblemPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -140,6 +141,8 @@ export function ProblemPage() {
   const selectedStudies = problem.caseStudies.filter((cs) =>
     selectedIds.includes(cs.id)
   );
+  const theme = getCategoryTheme(problem.slug);
+  const CategoryIcon = theme.Icon;
 
   return (
     <div className="space-y-6 pb-20 sm:pb-6">
@@ -151,10 +154,17 @@ export function ProblemPage() {
           <ArrowLeft className="h-3.5 w-3.5" />
           All problems
         </Link>
-        <h1 className="mt-3 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-          {problem.title}
-        </h1>
-        <p className="mt-1.5 max-w-3xl text-sm text-zinc-600 dark:text-zinc-400">
+        <div className="mt-3 flex items-center gap-3">
+          <span
+            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${theme.iconBgClass} ${theme.iconTextClass}`}
+          >
+            <CategoryIcon className="h-4.5 w-4.5" />
+          </span>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+            {problem.title}
+          </h1>
+        </div>
+        <p className="mt-2 max-w-3xl text-sm text-zinc-600 dark:text-zinc-400">
           {problem.description}
         </p>
       </div>

@@ -13,3 +13,43 @@
     font-family: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
 }
+
+.bg-dot-grid {
+  background-image: radial-gradient(rgba(24, 24, 27, 0.06) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.dark .bg-dot-grid {
+  background-image: radial-gradient(rgba(244, 244, 245, 0.075) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+@keyframes drawerSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes modalScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.98) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-drawer-in {
+  animation: drawerSlideIn 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-modal-in {
+  animation: modalScaleIn 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}

@@ -1,58 +1,22 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import MiniSearch from 'minisearch';
-import { Search, ArrowRight, Layers, X, FileText } from 'lucide-react';
+import { Search, ArrowRight, Layers, FileText, ArrowUpDown } from 'lucide-react';
 import { useProblems } from '../context/ProblemsContext';
+import { useCommandPalette, useShortcutKeycap } from '../context/CommandPaletteContext';
 import { CaseStudyDrawer } from '../components/CaseStudyDrawer';
-import type { CaseStudy, Problem } from '../types/problem';
-
-const STOP_WORDS = new Set([
-  'a', 'an', 'and', 'are', 'as', 'at', 'be', 'by', 'can', 'could', 'did',
-  'do', 'does', 'for', 'from', 'how', 'in', 'is', 'it', 'of', 'on', 'or',
-  'should', 'that', 'the', 'their', 'they', 'this', 'to', 'was', 'were',
-  'what', 'when', 'where', 'which', 'who', 'why', 'with', 'would',
-]);
-
-function tokenizeWithoutStopWords(text: string): string[] {
-  return text
-    .toLowerCase()
-    .split(/[^a-z0-9.+-]+/i)
-    .filter((token) => token.length > 0 && !STOP_WORDS.has(token));
-}
-
-interface ProblemSearchDoc {
-  slug: string;
-  title: string;
-  description: string;
-  companies: string;
-  stacks: string;
-  tags: string;
-  sampleQuestions: string;
-  summary: string;
-}
-
-interface ArticleItem {
-  caseStudy: CaseStudy;
-  problem: Problem;
-}
-
-interface ArticleSearchDoc {
-  id: string;
-  title: string;
-  summary: string;
-  chosenApproach: string;
-  company: string;
-  stacks: string;
-  tags: string;
-  sampleQuestions: string;
-}
+import { CompanyBadge } from '../components/CompanyBadge';
+import { getCategoryTheme } from '../utils/categoryTheme';
+import { getProblemStudyCount, type ArticleItem } from '../utils/problemSearch';
+import type { Problem } from '../types/problem';
 
 export function HomePage() {
   const { problems } = useProblems();
-  const [query, setQuery] = useState('');
+  const { openPalette } = useCommandPalette();
+  const shortcutKeycap = useShortcutKeycap();
+
   const [activeTab, setActiveTab] = useState<'problems' | 'articles'>('problems');
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
-  const [dismissedDetectedCompany, setDismissedDetectedCompany] = useState<string | null>(null);
+  const [articleSort, setArticleSort] = useState<'newest' | 'classic'>('newest');
   const [drawerItem, setDrawerItem] = useState<ArticleItem | null>(null);
 
   const allArticles = useMemo<ArticleItem[]>(() => {
@@ -73,333 +37,179 @@ export function HomePage() {
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [allArticles]);
 
-  const { problemSearch, problemBySlug, articleSearch, articleById } = useMemo(() => {
-    const pSearch = new MiniSearch<ProblemSearchDoc>({
-      idField: 'slug',
-      fields: ['title', 'description', 'companies', 'stacks', 'tags', 'sampleQuestions', 'summary'],
-      storeFields: ['slug'],
-      tokenize: tokenizeWithoutStopWords,
-      searchOptions: {
-        boost: { title: 3, sampleQuestions: 2.5, stacks: 2, tags: 2, companies: 1.5 },
-        combineWith: 'OR',
-        fuzzy: 0.2,
-        prefix: true,
-      },
-    });
-
-    pSearch.addAll(
-      problems.map((p) => ({
-        slug: p.slug,
-        title: p.title,
-        description: p.description,
-        companies: p.caseStudies.map((cs) => cs.company).join(' '),
-        stacks: p.caseStudies.flatMap((cs) => [...cs.previousStack, ...cs.newStack]).join(' '),
-        tags: p.caseStudies.flatMap((cs) => cs.tags).join(' '),
-        sampleQuestions: p.caseStudies.flatMap((cs) => cs.sampleQuestions ?? []).join(' '),
-        summary: p.caseStudies.map((cs) => cs.summary).join(' '),
-      })),
-    );
-
-    const pMap = new Map<string, Problem>();
-    for (const p of problems) {
-      pMap.set(p.slug, p);
-    }
-
-    const aSearch = new MiniSearch<ArticleSearchDoc>({
-      idField: 'id',
-      fields: ['title', 'summary', 'chosenApproach', 'company', 'stacks', 'tags', 'sampleQuestions'],
-      storeFields: ['id'],
-      tokenize: tokenizeWithoutStopWords,
-      searchOptions: {
-        boost: {
-          title: 3,
-          sampleQuestions: 2.5,
-          company: 2.5,
-          chosenApproach: 2,
-          stacks: 2,
-          tags: 1.5,
-        },
-        combineWith: 'OR',
-        fuzzy: 0.2,
-        prefix: true,
-      },
-    });
-
-    aSearch.addAll(
-      allArticles.map(({ caseStudy: cs }) => ({
-        id: cs.id,
-        title: cs.title,
-        summary: cs.summary,
-        chosenApproach: cs.chosenApproach,
-        company: cs.company,
-        stacks: [...cs.previousStack, ...cs.newStack].join(' '),
-        tags: cs.tags.join(' '),
-        sampleQuestions: (cs.sampleQuestions ?? []).join(' '),
-      })),
-    );
-
-    const aMap = new Map<string, ArticleItem>();
-    for (const item of allArticles) {
-      aMap.set(item.caseStudy.id, item);
-    }
-
-    return {
-      problemSearch: pSearch,
-      problemBySlug: pMap,
-      articleSearch: aSearch,
-      articleById: aMap,
-    };
-  }, [problems, allArticles]);
-
-  const trimmedQuery = query.trim();
-  const isSearching = trimmedQuery.length > 0;
-
-  const detectedCompany = useMemo(() => {
-    if (!trimmedQuery) return null;
-    const lower = trimmedQuery.toLowerCase();
-    return (
-      companies.find((c) => {
-        const escaped = c.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        return new RegExp(`(?:^|\\W)${escaped}(?!\\w)`).test(lower);
-      }) ?? null
-    );
-  }, [trimmedQuery, companies]);
-
-  const activeDetectedCompany =
-    detectedCompany && detectedCompany !== dismissedDetectedCompany ? detectedCompany : null;
-
-  const matchingProblems = useMemo(() => {
-    if (!isSearching) return problems;
-    return problemSearch
-      .search(trimmedQuery)
-      .map((r) => problemBySlug.get(r.id))
-      .filter((p): p is Problem => Boolean(p));
-  }, [isSearching, trimmedQuery, problems, problemSearch, problemBySlug]);
-
-  const matchingArticles = useMemo(() => {
-    if (!isSearching) return [];
-    const raw = articleSearch
-      .search(trimmedQuery)
-      .map((r) => articleById.get(r.id))
-      .filter((item): item is ArticleItem => Boolean(item));
-
-    if (activeDetectedCompany) {
-      const companyFiltered = raw.filter(
-        (item) => item.caseStudy.company.toLowerCase() === activeDetectedCompany.toLowerCase(),
-      );
-      if (companyFiltered.length > 0) return companyFiltered;
-    }
-    return raw;
-  }, [isSearching, trimmedQuery, articleSearch, articleById, activeDetectedCompany]);
-
   const filteredAllArticles = useMemo(() => {
-    if (!selectedCompany) return allArticles;
-    return allArticles.filter((item) => item.caseStudy.company === selectedCompany);
-  }, [allArticles, selectedCompany]);
-
-  const quickQueries = [
-    'database sharding',
-    'how did Notion scale Postgres?',
-    'rate limiting',
-    'ScyllaDB',
-    'Redis',
-  ];
-
-  const handleQueryChange = (value: string) => {
-    setQuery(value);
-    setDismissedDetectedCompany(null);
-  };
+    const base = selectedCompany
+      ? allArticles.filter((item) => item.caseStudy.company === selectedCompany)
+      : allArticles;
+    if (articleSort === 'classic') {
+      return [...base].sort((a, b) => a.caseStudy.publishedYear - b.caseStudy.publishedYear);
+    }
+    return base;
+  }, [allArticles, selectedCompany, articleSort]);
 
   return (
-    <div className="space-y-8">
-      <section className="max-w-2xl space-y-4">
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 sm:text-3xl">
-          Compare production engineering trade-offs, side by side.
-        </h1>
-        <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-          Search a scaling or architecture problem to see how top engineering
-          teams solved it—stack transitions, scale metrics, and real trade-offs.
-        </p>
-
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => handleQueryChange(e.target.value)}
-            placeholder="Ask a question or search stacks (e.g. how did Notion scale Postgres?)..."
-            aria-label="Search engineering problems and articles"
-            className="w-full rounded-lg border border-zinc-200 bg-white py-2.5 pl-10 pr-4 text-sm text-zinc-900 shadow-xs placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-zinc-400"
-          />
+    <div className="space-y-10">
+      {/* Centered Hero with Live Metadata Pill & Command Palette Trigger */}
+      <section className="mx-auto max-w-2xl space-y-5 pt-2 text-center sm:pt-4">
+        <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200/90 bg-white/80 px-2.5 py-1 text-xs font-medium text-zinc-600 shadow-2xs backdrop-blur-xs dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-300 sm:px-3">
+          <span className="relative flex h-2 w-2 shrink-0">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+          </span>
+          <span className="font-mono text-[10px] sm:text-[11px]">
+            {allArticles.length} Case Studies · {companies.length} Teams · Updated Weekly
+          </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="text-zinc-500 dark:text-zinc-400">Try:</span>
-          {quickQueries.map((term) => {
-            const isActive = trimmedQuery.toLowerCase() === term.toLowerCase();
-            return (
-              <button
-                key={term}
-                type="button"
-                onClick={() => handleQueryChange(isActive ? '' : term)}
-                className={`rounded-md border px-2 py-0.5 font-mono transition-colors cursor-pointer ${
-                  isActive
-                    ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900'
-                    : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-300 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-700 dark:hover:bg-zinc-800'
-                }`}
-              >
-                {term}
-              </button>
-            );
-          })}
+        <h1 className="text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 sm:text-4xl">
+          Compare production engineering trade-offs, side by side.
+        </h1>
+
+        <p className="mx-auto max-w-xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+          Explore how top engineering teams solved real scaling bottlenecks—stack
+          transitions, scale metrics, and architectural trade-offs.
+        </p>
+
+        <div className="pt-1">
+          <button
+            type="button"
+            onClick={() => openPalette()}
+            aria-label="Open search command palette"
+            className="group mx-auto flex w-full max-w-xl items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white/95 px-4 py-3 text-left text-sm text-zinc-500 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900/90 dark:text-zinc-400 dark:hover:border-zinc-700 cursor-pointer"
+          >
+            <span className="flex items-center gap-2.5 truncate">
+              <Search className="h-4 w-4 shrink-0 text-zinc-400 transition-colors group-hover:text-zinc-700 dark:group-hover:text-zinc-200" />
+              <span className="truncate">
+                Search problems, stacks, or ask a question...
+              </span>
+            </span>
+            <kbd className="hidden shrink-0 rounded-md border border-zinc-200 bg-zinc-50 px-2 py-0.5 font-mono text-[11px] font-medium text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400 sm:inline-flex">
+              {shortcutKeycap}
+            </kbd>
+          </button>
         </div>
       </section>
 
-      {isSearching ? (
-        <div className="space-y-10">
-          <section className="space-y-4">
-            <div className="flex items-center justify-between border-b border-zinc-200 pb-2 dark:border-zinc-800">
-              <h2 className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                Matching Problems ({matchingProblems.length})
-              </h2>
-            </div>
-
-            {matchingProblems.length === 0 ? (
-              <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                No matching problem comparisons found.
-              </p>
-            ) : (
-              <div className="grid gap-4 sm:grid-cols-2">
-                {matchingProblems.map((problem) => (
-                  <ProblemCard key={problem.slug} problem={problem} />
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-2 dark:border-zinc-800">
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                  Matching Articles ({matchingArticles.length})
-                </h2>
-                {activeDetectedCompany && (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-zinc-300 bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-800 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
-                    Company: {activeDetectedCompany}
-                    <button
-                      type="button"
-                      onClick={() => setDismissedDetectedCompany(activeDetectedCompany)}
-                      aria-label={`Remove ${activeDetectedCompany} filter`}
-                      className="rounded-full p-0.5 hover:bg-zinc-200 dark:hover:bg-zinc-700 cursor-pointer"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {matchingArticles.length === 0 ? (
-              <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                No matching articles found for &ldquo;{trimmedQuery}&rdquo;.
-              </p>
-            ) : (
-              <div className="grid gap-4 sm:grid-cols-2">
-                {matchingArticles.map((item) => (
-                  <ArticleCard
-                    key={item.caseStudy.id}
-                    item={item}
-                    onClick={() => setDrawerItem(item)}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
-        </div>
-      ) : (
-        <section className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-2 dark:border-zinc-800">
-            <div className="flex items-center gap-1" role="tablist" aria-label="Browse view">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'problems'}
-                onClick={() => setActiveTab('problems')}
-                className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors cursor-pointer ${
-                  activeTab === 'problems'
-                    ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'
-                    : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100'
-                }`}
-              >
-                Compare Problems ({problems.length})
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'articles'}
-                onClick={() => setActiveTab('articles')}
-                className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors cursor-pointer ${
-                  activeTab === 'articles'
-                    ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'
-                    : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100'
-                }`}
-              >
-                All Articles ({allArticles.length})
-              </button>
-            </div>
+      {/* Browse Tabs */}
+      <section className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 pb-3 dark:border-zinc-800/80">
+          <div
+            className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-100/80 p-1 dark:border-zinc-800 dark:bg-zinc-900/80"
+            role="tablist"
+            aria-label="Browse view"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'problems'}
+              onClick={() => setActiveTab('problems')}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-all cursor-pointer sm:text-sm ${
+                activeTab === 'problems'
+                  ? 'bg-white text-zinc-900 shadow-xs dark:bg-zinc-800 dark:text-zinc-100'
+                  : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
+              }`}
+            >
+              Compare Problems ({problems.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'articles'}
+              onClick={() => setActiveTab('articles')}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-all cursor-pointer sm:text-sm ${
+                activeTab === 'articles'
+                  ? 'bg-white text-zinc-900 shadow-xs dark:bg-zinc-800 dark:text-zinc-100'
+                  : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
+              }`}
+            >
+              All Articles ({allArticles.length})
+            </button>
           </div>
 
-          {activeTab === 'problems' ? (
-            <div className="grid gap-4 sm:grid-cols-2">
-              {problems.map((problem) => (
-                <ProblemCard key={problem.slug} problem={problem} />
-              ))}
+          {activeTab === 'articles' && (
+            <div className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white p-0.5 text-xs dark:border-zinc-800 dark:bg-zinc-900">
+              <ArrowUpDown className="ml-2 h-3 w-3 text-zinc-400" />
+              <button
+                type="button"
+                onClick={() => setArticleSort('newest')}
+                className={`rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+                  articleSort === 'newest'
+                    ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'
+                    : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
+                }`}
+              >
+                Newest
+              </button>
+              <button
+                type="button"
+                onClick={() => setArticleSort('classic')}
+                className={`rounded-md px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+                  articleSort === 'classic'
+                    ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'
+                    : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
+                }`}
+              >
+                Classic
+              </button>
             </div>
-          ) : (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-1.5">
+          )}
+        </div>
+
+        {activeTab === 'problems' ? (
+          <div className="grid gap-4 sm:grid-cols-2">
+            {problems.map((problem) => (
+              <ProblemCard
+                key={problem.slug}
+                problem={problem}
+                studyCount={getProblemStudyCount(problem, problems)}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSelectedCompany(null)}
+                className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                  selectedCompany === null
+                    ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900'
+                    : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800'
+                }`}
+              >
+                All
+              </button>
+              {companies.map((company) => (
                 <button
+                  key={company}
                   type="button"
-                  onClick={() => setSelectedCompany(null)}
-                  className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                    selectedCompany === null
+                  onClick={() =>
+                    setSelectedCompany(selectedCompany === company ? null : company)
+                  }
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                    selectedCompany === company
                       ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900'
                       : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800'
                   }`}
                 >
-                  All
+                  <CompanyBadge company={company} size="xs" />
+                  <span>{company}</span>
                 </button>
-                {companies.map((company) => (
-                  <button
-                    key={company}
-                    type="button"
-                    onClick={() =>
-                      setSelectedCompany(selectedCompany === company ? null : company)
-                    }
-                    className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                      selectedCompany === company
-                        ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900'
-                        : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800'
-                    }`}
-                  >
-                    {company}
-                  </button>
-                ))}
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                {filteredAllArticles.map((item) => (
-                  <ArticleCard
-                    key={item.caseStudy.id}
-                    item={item}
-                    onClick={() => setDrawerItem(item)}
-                  />
-                ))}
-              </div>
+              ))}
             </div>
-          )}
-        </section>
-      )}
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              {filteredAllArticles.map((item) => (
+                <ArticleCard
+                  key={item.caseStudy.id}
+                  item={item}
+                  onClick={() => setDrawerItem(item)}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
 
       <CaseStudyDrawer
         caseStudy={drawerItem?.caseStudy ?? null}
@@ -411,37 +221,48 @@ export function HomePage() {
   );
 }
 
-function ProblemCard({ problem }: { problem: Problem }) {
+function ProblemCard({ problem, studyCount }: { problem: Problem; studyCount: number }) {
   const companies = Array.from(new Set(problem.caseStudies.map((cs) => cs.company)));
+  const theme = getCategoryTheme(problem.slug);
+  const Icon = theme.Icon;
 
   return (
     <Link
       to={`/problems/${problem.slug}`}
-      className="group flex flex-col justify-between rounded-xl border border-zinc-200 bg-white p-5 transition-all hover:border-zinc-400 hover:shadow-xs dark:border-zinc-800 dark:bg-zinc-900/70 dark:hover:border-zinc-600"
+      className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-zinc-200/90 bg-white/95 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900/80 dark:hover:border-zinc-700"
     >
-      <div className="space-y-2.5">
-        <div className="flex items-start justify-between gap-2">
-          <h3 className="text-base font-semibold text-zinc-900 group-hover:underline dark:text-zinc-100">
-            {problem.title}
-          </h3>
-          <ArrowRight className="h-4 w-4 shrink-0 text-zinc-400 transition-transform group-hover:translate-x-0.5 group-hover:text-zinc-900 dark:group-hover:text-zinc-100" />
+      <div className={`absolute inset-x-0 top-0 h-0.5 ${theme.accentBarClass}`} />
+
+      <div className="space-y-3 pt-1">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span
+              className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${theme.iconBgClass} ${theme.iconTextClass}`}
+            >
+              <Icon className="h-4 w-4" />
+            </span>
+            <h3 className="text-base font-semibold text-zinc-900 group-hover:underline dark:text-zinc-100">
+              {problem.title}
+            </h3>
+          </div>
+          <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-zinc-400 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-zinc-900 dark:group-hover:text-zinc-100" />
         </div>
+
         <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
           {problem.description}
         </p>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3 text-xs dark:border-zinc-800/80">
-        <span className="inline-flex items-center gap-1 font-mono text-zinc-500 dark:text-zinc-400">
+      <div className="mt-4 flex items-center justify-between gap-2 border-t border-zinc-100 pt-3 text-xs dark:border-zinc-800/80">
+        <span className="inline-flex shrink-0 items-center gap-1.5 font-mono text-zinc-500 dark:text-zinc-400">
           <Layers className="h-3.5 w-3.5" />
-          {problem.caseStudies.length} case{' '}
-          {problem.caseStudies.length === 1 ? 'study' : 'studies'}
+          {studyCount} case {studyCount === 1 ? 'study' : 'studies'}
         </span>
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap justify-end gap-1.5">
           {companies.slice(0, 4).map((company) => (
             <span
               key={company}
-              className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+              className="inline-flex items-center gap-1 rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
             >
               {company}
             </span>
@@ -454,20 +275,30 @@ function ProblemCard({ problem }: { problem: Problem }) {
 
 function ArticleCard({ item, onClick }: { item: ArticleItem; onClick: () => void }) {
   const { caseStudy, problem } = item;
+  const isRecent = caseStudy.publishedYear >= 2025;
+
   return (
     <button
       type="button"
       onClick={onClick}
-      className="group flex flex-col justify-between rounded-xl border border-zinc-200 bg-white p-5 text-left transition-all hover:border-zinc-400 hover:shadow-xs dark:border-zinc-800 dark:bg-zinc-900/70 dark:hover:border-zinc-600 cursor-pointer"
+      className="group flex flex-col justify-between rounded-xl border border-zinc-200/90 bg-white/95 p-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900/80 dark:hover:border-zinc-700 cursor-pointer"
     >
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="font-semibold text-zinc-900 dark:text-zinc-100">
-            {caseStudy.company}
+          <span className="inline-flex items-center gap-2 font-semibold text-zinc-900 dark:text-zinc-100">
+            <CompanyBadge company={caseStudy.company} size="sm" />
+            <span>{caseStudy.company}</span>
           </span>
-          <span className="font-mono text-zinc-500 dark:text-zinc-400">
-            {caseStudy.publishedYear}
-          </span>
+          <div className="flex items-center gap-1.5">
+            {isRecent && (
+              <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+                New
+              </span>
+            )}
+            <span className="font-mono text-zinc-500 dark:text-zinc-400">
+              {caseStudy.publishedYear}
+            </span>
+          </div>
         </div>
         <h3 className="text-sm font-semibold text-zinc-900 group-hover:underline dark:text-zinc-100">
           {caseStudy.title}
@@ -486,9 +317,9 @@ function ArticleCard({ item, onClick }: { item: ArticleItem; onClick: () => void
           {caseStudy.newStack.slice(0, 3).map((tech) => (
             <span
               key={tech}
-              className="rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 font-mono text-[11px] text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+              className="rounded border border-emerald-500/20 bg-emerald-500/8 px-1.5 py-0.5 font-mono text-[11px] text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/12 dark:text-emerald-300"
             >
-              {tech}
+              + {tech}
             </span>
           ))}
         </div>

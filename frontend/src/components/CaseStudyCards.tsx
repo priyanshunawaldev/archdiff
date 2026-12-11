@@ -1,5 +1,7 @@
-import { ArrowDown, ExternalLink, GitBranch } from 'lucide-react';
+import { ExternalLink, GitBranch } from 'lucide-react';
 import type { CaseStudy } from '../types/problem';
+import { CompanyBadge } from './CompanyBadge';
+import { StackDiff } from './StackDiff';
 
 interface CaseStudyCardsProps {
   caseStudies: CaseStudy[];
@@ -24,7 +26,7 @@ export function CaseStudyCards({
           <div
             key={cs.id}
             onClick={() => onInspect(cs)}
-            className={`cursor-pointer rounded-lg border p-4 transition-colors ${
+            className={`cursor-pointer rounded-xl border p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm ${
               isSelected
                 ? 'border-zinc-900 bg-white dark:border-zinc-300 dark:bg-zinc-900'
                 : 'border-zinc-200 bg-white hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700'
@@ -33,6 +35,7 @@ export function CaseStudyCards({
             <div className="flex items-start justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
+                  <CompanyBadge company={cs.company} size="sm" />
                   <button
                     type="button"
                     onClick={(e) => {
@@ -82,18 +85,12 @@ export function CaseStudyCards({
               </div>
             </div>
 
-            <div className="mt-3 flex flex-col items-start gap-1 font-mono text-xs">
-              {cs.previousStack.length > 0 && (
-                <>
-                  <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
-                    {cs.previousStack.join(', ')}
-                  </span>
-                  <ArrowDown className="ml-1 h-3 w-3 text-zinc-400" />
-                </>
-              )}
-              <span className="rounded bg-zinc-900 px-1.5 py-0.5 text-zinc-100 dark:border dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
-                {cs.newStack.join(', ')}
-              </span>
+            <div className="mt-3">
+              <StackDiff
+                previousStack={cs.previousStack}
+                newStack={cs.newStack}
+                layout="stacked"
+              />
             </div>
 
             <div className="mt-3 rounded bg-zinc-50 px-2.5 py-1.5 font-mono text-xs text-zinc-700 dark:bg-zinc-950 dark:text-zinc-300">

@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
-import { X, Copy, Check, ArrowDown, ExternalLink } from 'lucide-react';
+import { X, Copy, Check, ExternalLink } from 'lucide-react';
 import type { CaseStudy } from '../types/problem';
 import { useDialogFocus } from '../hooks/useDialogFocus';
+import { CompanyBadge } from './CompanyBadge';
+import { StackDiff } from './StackDiff';
 
 function escapeMarkdownCell(value: string): string {
   return value.replace(/\r?\n/g, ' ').replace(/\|/g, '\\|').trim();
@@ -78,7 +80,7 @@ function OpenCompareDiffDrawer({
       <div
         ref={drawerRef}
         tabIndex={-1}
-        className="flex max-h-[90vh] w-full max-w-5xl flex-col rounded-t-xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-900 sm:rounded-xl"
+        className="animate-modal-in flex max-h-[90vh] w-full max-w-5xl flex-col rounded-t-xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-900 sm:rounded-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-5 py-4 dark:border-zinc-800">
@@ -153,6 +155,7 @@ function OpenCompareDiffDrawer({
                 <div className="flex items-start justify-between gap-2 border-b border-zinc-200 pb-3 dark:border-zinc-800">
                   <div>
                     <div className="flex items-center gap-2">
+                      <CompanyBadge company={cs.company} size="sm" />
                       <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">
                         {cs.company}
                       </h3>
@@ -193,18 +196,12 @@ function OpenCompareDiffDrawer({
                   <div className="font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                     Stack Transition
                   </div>
-                  <div className="mt-1.5 flex flex-col items-start gap-1 font-mono">
-                    {cs.previousStack.length > 0 && (
-                      <>
-                        <span className="rounded bg-zinc-200/70 px-1.5 py-0.5 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
-                          {cs.previousStack.join(', ')}
-                        </span>
-                        <ArrowDown className="ml-1 h-3 w-3 text-zinc-400" />
-                      </>
-                    )}
-                    <span className="rounded bg-zinc-900 px-1.5 py-0.5 text-zinc-100 dark:border dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100">
-                      {cs.newStack.join(', ')}
-                    </span>
+                  <div className="mt-1.5">
+                    <StackDiff
+                      previousStack={cs.previousStack}
+                      newStack={cs.newStack}
+                      layout="stacked"
+                    />
                   </div>
                 </div>
 
