@@ -13,9 +13,11 @@ def test_submission_credentials_and_deferred_closure(
     article = "https://user:password@articles.example/post"
     unavailable = "https://articles.example/unavailable"
     events = []
+    pages_fetched = []
 
     def request(req):
         if req.url.host != "api.github.com":
+            assert pages_fetched == ["1", "2"]
             assert "authorization" not in req.headers
             if req.url.path == "/unavailable":
                 return httpx.Response(503)
@@ -27,6 +29,18 @@ def test_submission_credentials_and_deferred_closure(
 
         assert req.headers["authorization"] == "Bearer test-token"
         if req.method == "GET":
+            assert req.url.params["state"] == "open"
+            assert req.url.params["labels"] == "community-submission,approved"
+            page = req.url.params.get("page", "1")
+            pages_fetched.append(page)
+            if page == "1":
+                next_url = req.url.copy_set_param("page", "2")
+                return httpx.Response(
+                    200,
+                    json=[{"number": 3, "body": unavailable}],
+                    headers={"Link": f'<{next_url}>; rel="next"'},
+                )
+            assert page == "2"
             return httpx.Response(
                 200,
                 json=[
@@ -35,7 +49,6 @@ def test_submission_credentials_and_deferred_closure(
                         "number": 2,
                         "body": article,
                     },  # Duplicate in the same unpublished batch.
-                    {"number": 3, "body": unavailable},
                 ],
             )
         events.append((req.method, req.url.path.split("/")[5]))

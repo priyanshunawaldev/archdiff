@@ -96,12 +96,19 @@ def process_approved_issues(pending_path: Path) -> int:
     processed_count = 0
     # A no-op Auth also prevents HTTPX from using credentials embedded in article URLs.
     with client, httpx.Client(auth=httpx.Auth()) as article_client:
-        resp = client.get(
-            f"https://api.github.com/repos/{repo}/issues",
-            params={"state": "open", "labels": "community-submission,approved"},
-        )
-        resp.raise_for_status()
-        issues = resp.json()
+        # Collect every page before handling issues, since closing one can shift later pages.
+        issues: list[dict] = []
+        page = 1
+        while True:
+            resp = client.get(
+                f"https://api.github.com/repos/{repo}/issues",
+                params={"state": "open", "labels": "community-submission,approved", "page": page},
+            )
+            resp.raise_for_status()
+            issues.extend(resp.json())
+            if "next" not in resp.links:
+                break
+            page += 1
 
         from .cli import (
             DEFAULT_CHECKPOINT_DIR,
