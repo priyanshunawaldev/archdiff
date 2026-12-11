@@ -1,0 +1,196 @@
+import { Link } from 'react-router-dom';
+import { X, ExternalLink, ArrowRight, GitBranch, BookOpen } from 'lucide-react';
+import type { CaseStudy } from '../types/problem';
+
+interface CaseStudyDrawerProps {
+  caseStudy: CaseStudy | null;
+  problemTitle?: string;
+  problemSlug?: string;
+  onClose: () => void;
+}
+
+export function CaseStudyDrawer({
+  caseStudy,
+  problemTitle,
+  problemSlug,
+  onClose,
+}: CaseStudyDrawerProps) {
+  if (!caseStudy) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex justify-end bg-zinc-950/40 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="case-study-drawer-title"
+      onClick={onClose}
+    >
+      <div
+        className="flex h-full w-full max-w-lg flex-col border-l border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-900"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-4 border-b border-zinc-200 px-5 py-4 dark:border-zinc-800">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                {caseStudy.company}
+              </span>
+              <span className="font-mono text-xs text-zinc-400">
+                {caseStudy.publishedYear}
+              </span>
+            </div>
+            <h2
+              id="case-study-drawer-title"
+              className="mt-1 text-base font-semibold text-zinc-900 dark:text-zinc-100"
+            >
+              {caseStudy.title}
+            </h2>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close case study details"
+            className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5 text-sm">
+          <div>
+            <h3 className="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              Summary
+            </h3>
+            <p className="mt-1.5 leading-relaxed text-zinc-700 dark:text-zinc-300">
+              {caseStudy.summary}
+            </p>
+          </div>
+
+          <div className="rounded-md border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950">
+            <div className="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              Scale Metric
+            </div>
+            <div className="mt-1 font-mono text-xs font-medium text-zinc-900 dark:text-zinc-100">
+              {caseStudy.scaleMetric}
+            </div>
+          </div>
+
+          {caseStudy.evolutionNote && (
+            <div className="rounded-md border border-amber-200 bg-amber-50/70 p-3 dark:border-amber-900/60 dark:bg-amber-950/30">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300">
+                <GitBranch className="h-3.5 w-3.5" />
+                Architectural Evolution
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+                {caseStudy.evolutionNote}
+              </p>
+            </div>
+          )}
+
+          {caseStudy.stackTransitions.length > 0 && (
+            <div>
+              <h3 className="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                Stack Evolution Timeline
+              </h3>
+              <ol className="mt-2.5 space-y-3 border-l border-zinc-200 pl-4 dark:border-zinc-800">
+                {caseStudy.stackTransitions.map((step, idx) => (
+                  <li key={idx} className="relative">
+                    <span className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-zinc-900 dark:border-zinc-900 dark:bg-zinc-100" />
+                    <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs">
+                      <span className="text-zinc-500 dark:text-zinc-400">
+                        {step.year}
+                      </span>
+                      <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+                        {step.fromTech}
+                      </span>
+                      <ArrowRight className="h-3 w-3 text-zinc-400" />
+                      <span className="rounded bg-zinc-900 px-1.5 py-0.5 text-zinc-100 dark:bg-zinc-100 dark:text-zinc-900">
+                        {step.toTech}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+                      {step.reason}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+
+          <div>
+            <h3 className="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              Key Trade-offs
+            </h3>
+            <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
+              {caseStudy.keyTradeoffs.map((tradeoff, idx) => (
+                <li key={idx} className="flex items-start gap-2">
+                  <span className="mt-1 h-1 w-1 shrink-0 rounded-full bg-zinc-400" />
+                  <span>{tradeoff}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {caseStudy.tags.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {caseStudy.tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded border border-zinc-200 px-2 py-0.5 font-mono text-[11px] text-zinc-600 dark:border-zinc-800 dark:text-zinc-400"
+                >
+                  #{tag}
+                </span>
+              ))}
+            </div>
+          )}
+          {caseStudy.thingsToKnow && caseStudy.thingsToKnow.length > 0 && (
+            <div className="space-y-2 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+              <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                <BookOpen className="h-3.5 w-3.5" />
+                Things to Know Before Reading
+              </h3>
+              <div className="grid gap-2">
+                {caseStudy.thingsToKnow.map((concept) => (
+                  <div
+                    key={concept.term}
+                    className="rounded-lg border border-zinc-200 bg-zinc-50 p-2.5 dark:border-zinc-800 dark:bg-zinc-950/60"
+                  >
+                    <div className="font-mono text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                      {concept.term}
+                    </div>
+                    <p className="mt-0.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                      {concept.explanation}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-2 border-t border-zinc-200 px-5 py-3.5 dark:border-zinc-800">
+          {problemSlug && (
+            <Link
+              to={`/problems/${problemSlug}`}
+              onClick={onClose}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50 px-4 py-2 text-xs font-medium text-zinc-800 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+            >
+              Compare with other {problemTitle || 'related'} studies
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          )}
+          <a
+            href={caseStudy.sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-zinc-900 px-4 py-2 text-xs font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+          >
+            Read Original Engineering Post
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}
